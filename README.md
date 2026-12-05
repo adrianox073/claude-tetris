@@ -50,7 +50,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Menú de pausa** (`P` o `Esc`) con **Reanudar**, **Reiniciar**, **Ver controles** (lista desplegable de teclas) y **Nivel inicial** (1–10, se aplica en la próxima partida y se recuerda entre visitas con `localStorage`). Al cerrar el menú el juego ignora el teclado durante 150 ms para evitar movimientos accidentales.
-- **Game Over** con opción de reinicio.
+- **Pantalla de inicio** con el botón **Jugar** y la tabla de records: la partida ya no empieza sola al cargar la página.
+- **Tabla de records local** (top 5) guardada en `localStorage`: nombre, puntuación, líneas, nivel y fecha. Si al perder tu puntuación entra en el top, se pide tu nombre y se resalta la fila conseguida. También se guardan el **mejor combo** (piezas seguidas que borran al menos una línea) y el **máximo de líneas** históricos. El botón **Resetear records** lo borra todo (pide confirmación).
 - **Tema claro / oscuro** con un interruptor (🌙 / ☀️) en la esquina; la elección se recuerda entre visitas (`localStorage`).
 - **Skins visuales** elegibles desde el panel (selector `SKIN`), que se aplican al momento y se recuerdan entre visitas (`localStorage`, clave `skin`):
   - **Retro**: el estilo clásico (por defecto).
@@ -103,6 +104,8 @@ Después abre `http://localhost:8000` en el navegador.
 
 El tema claro / oscuro se cambia con el interruptor 🌙 / ☀️ de la esquina superior y la skin con el selector `SKIN` del panel (al elegir, el foco vuelve al juego).
 
+Mientras escribes tu nombre para un record, las teclas no mueven piezas ni pausan; `Enter` guarda.
+
 ---
 
 ## Cómo funciona
@@ -116,7 +119,8 @@ Define la estructura visual:
 - Un interruptor `#theme-toggle` para alternar entre tema claro y oscuro.
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, el selector de skin `#skin-select` y la lista de controles.
-- Un overlay `#overlay` para **GAME OVER** y otro, `#pause-menu`, para el menú de **PAUSA**.
+- Un overlay `#pause-menu` para el menú de **PAUSA**.
+- Un overlay `#records-overlay` que hace de **pantalla de inicio** y de **GAME OVER**: resumen de la partida, campo de nombre, tabla de records y botones **Jugar** / **Resetear records**.
 
 ### 2. `style.css`
 
@@ -137,12 +141,16 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 - **Power-ups** (`activatePowerUp`): cada `POWERUP_EVERY` líneas la siguiente pieza es un power-up de 1 × 1; al caer no se fija al tablero, sino que aplica su efecto en esa celda y después se comprueban las líneas.
 - **Menú de pausa** (`openPauseMenu` / `closePauseMenu`): para el bucle, muestra `#pause-menu` y bloquea el input del juego; al cerrar, bloquea el teclado `INPUT_LOCK_MS` (150 ms) y reanuda el bucle. El nivel inicial se guarda en `localStorage` (`startLevel`).
+- **Records** (sección `// --- Records ---`): `tetris-records` guarda el top 5 y `tetris-stats` el mejor combo y el máximo de líneas. `trackCombo()` cuenta los combos tras cada `clearLines()`.
 - **Tema** (`applyTheme`): pone `data-theme` en `<html>`, guarda la elección y copia al JS las variables CSS que usa el canvas (`--grid`, `--block-highlight`), ya que el canvas no lee estilos.
 - **Skins** (`SKINS`, `applySkin`): cada skin es un objeto `{ colors, drawCell, background?, grid?, glow? }`. `drawBlock` delega en la skin activa para las piezas normales; la tuerca, el comodín y los power-ups conservan su dibujo pero toman los colores (`skinColor`) y el halo de la skin.
 
 ### Flujo del juego
 
 ```
+showStartScreen()                   → pantalla de inicio con la tabla de records
+  └─ botón Jugar → init()
+
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -158,7 +166,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / menú de pausa (P, Esc)
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra la pantalla de **Game Over** con la tabla de records (y el campo de nombre si la puntuación entra en el top 5).
 
 ---
 
@@ -180,7 +188,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (temas oscuro y claro)
-├── game.js         # Toda la lógica del Tetris (~550 líneas)
+├── game.js         # Toda la lógica del Tetris (~770 líneas)
 └── README.md
 ```
 
