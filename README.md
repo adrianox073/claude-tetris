@@ -50,6 +50,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tema claro / oscuro** con un interruptor (🌙 / ☀️) en la esquina; la elección se recuerda entre visitas (`localStorage`).
 
 ---
 
@@ -94,6 +95,8 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 
+El tema claro / oscuro se cambia con el interruptor 🌙 / ☀️ de la esquina superior.
+
 ---
 
 ## Cómo funciona
@@ -104,13 +107,14 @@ El juego se compone de tres archivos que cooperan:
 
 Define la estructura visual:
 
+- Un interruptor `#theme-toggle` para alternar entre tema claro y oscuro.
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
 
-Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
+Aporta el aspecto visual con estética _retro arcade_: tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Los colores se definen como variables CSS en `:root` (tema oscuro, por defecto) y se sobrescriben en `[data-theme="light"]` (tema claro).
 
 ### 3. `game.js`
 
@@ -125,6 +129,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Power-ups** (`activatePowerUp`): cada `POWERUP_EVERY` líneas la siguiente pieza es un power-up de 1 × 1; al caer no se fija al tablero, sino que aplica su efecto en esa celda y después se comprueban las líneas.
+- **Tema** (`applyTheme`): pone `data-theme` en `<html>`, guarda la elección y copia al JS las variables CSS que usa el canvas (`--grid`, `--block-highlight`), ya que el canvas no lee estilos.
 
 ### Flujo del juego
 
@@ -165,8 +171,8 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ```
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── style.css       # Estilos del juego (temas oscuro y claro)
+├── game.js         # Toda la lógica del Tetris (~550 líneas)
 └── README.md
 ```
 
@@ -181,8 +187,11 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta por tipo de celda (piezas, power-ups, comodín) | 14 colores |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
+| `POWERUP_EVERY` | Líneas necesarias para ganar un power-up | `5`                  |
+| `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
+| `DESTROY_SCORE` | Puntos por bloque destruido (× nivel)   | `10`                  |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
