@@ -18,7 +18,9 @@ No hay suite de tests: los cambios se verifican jugando en el navegador.
 
 ## Arquitectura
 
-Tres archivos: `index.html` (DOM: canvas del tablero, panel HUD, overlay), `style.css` (tema oscuro) y `game.js` (toda la lógica). `game.js` se carga como script clásico al final del `<body>` y obtiene los elementos por `id` al evaluarse, así que renombrar ids en el HTML rompe el JS.
+Tres archivos: `index.html` (DOM: canvas del tablero, panel HUD, overlay), `style.css` (temas oscuro y claro) y `game.js` (toda la lógica). `game.js` se carga como script clásico al final del `<body>` y obtiene los elementos por `id` al evaluarse, así que renombrar ids en el HTML rompe el JS.
+
+`.github/workflows/` contiene solo workflows de Claude (revisión de PRs, triaje de issues, menciones); no hay CI de build/tests.
 
 Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 
@@ -31,6 +33,7 @@ Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 - **Ciclo de pieza**: `lockPiece()` → `merge()` → `clearLines()` (actualiza líneas/puntos/nivel/`dropInterval`) → `spawn()`. El Game Over se detecta en `spawn()` si la nueva pieza colisiona al aparecer.
 - **Bucle**: `loop` con `requestAnimationFrame` acumula `dt` en `dropAccum`; la pausa cancela el frame (`animId`) y al reanudar se llama a `loop` directamente tras resetear `lastTime`.
 - **Velocidad**: `dropInterval = max(100, 1000 − (level − 1) × 90)`, nivel = `floor(lines / 10) + 1`.
+- **Tema claro/oscuro**: el botón `#theme-toggle` llama a `applyTheme()`, que pone `data-theme` en `<html>`, guarda la elección en `localStorage` (clave `theme`) y copia las variables CSS `--grid` y `--block-highlight` a `gridColor`/`highlightColor`, porque el canvas no lee CSS. Un color nuevo que dependa del tema debe definirse en ambos bloques de `style.css` (`:root` y `[data-theme="light"]`) y leerse igual en `applyTheme()`.
 
 ## Acoplamientos a tener en cuenta
 
