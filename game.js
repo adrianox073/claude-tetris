@@ -543,6 +543,7 @@ function drawNext() {
 }
 
 function endGame() {
+  if (gameOver) return; // evita reabrir el game over (y borrar el nombre escrito)
   gameOver = true;
   cancelAnimationFrame(animId);
   showGameOverScreen(); // ver sección Records
@@ -573,6 +574,9 @@ function loop(ts) {
     }
   }
   draw();
+  // lockPiece() puede haber terminado la partida (endGame cancela animId):
+  // no volver a programar el bucle o seguirían cayendo piezas tras el game over.
+  if (gameOver) return;
   animId = requestAnimationFrame(loop);
 }
 
