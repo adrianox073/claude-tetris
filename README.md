@@ -52,6 +52,11 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** (`P` o `Esc`) con **Reanudar**, **Reiniciar**, **Ver controles** (lista desplegable de teclas) y **Nivel inicial** (1–10, se aplica en la próxima partida y se recuerda entre visitas con `localStorage`). Al cerrar el menú el juego ignora el teclado durante 150 ms para evitar movimientos accidentales.
 - **Game Over** con opción de reinicio.
 - **Tema claro / oscuro** con un interruptor (🌙 / ☀️) en la esquina; la elección se recuerda entre visitas (`localStorage`).
+- **Skins visuales** elegibles desde el panel (selector `SKIN`), que se aplican al momento y se recuerdan entre visitas (`localStorage`, clave `skin`):
+  - **Retro**: el estilo clásico (por defecto).
+  - **Neon**: fondo negro (en ambos temas), colores vivos y halo luminoso (`shadowBlur`).
+  - **Pastel**: paleta suave y bloques con bordes redondeados.
+  - **Pixel art**: cada bloque lleva una textura de píxeles con luz y sombra.
 
 ---
 
@@ -96,7 +101,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P` o `Esc` | Abrir / cerrar el menú de pausa |
 
-El tema claro / oscuro se cambia con el interruptor 🌙 / ☀️ de la esquina superior.
+El tema claro / oscuro se cambia con el interruptor 🌙 / ☀️ de la esquina superior y la skin con el selector `SKIN` del panel (al elegir, el foco vuelve al juego).
 
 ---
 
@@ -110,7 +115,7 @@ Define la estructura visual:
 
 - Un interruptor `#theme-toggle` para alternar entre tema claro y oscuro.
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, el selector de skin `#skin-select` y la lista de controles.
 - Un overlay `#overlay` para **GAME OVER** y otro, `#pause-menu`, para el menú de **PAUSA**.
 
 ### 2. `style.css`
@@ -133,6 +138,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Power-ups** (`activatePowerUp`): cada `POWERUP_EVERY` líneas la siguiente pieza es un power-up de 1 × 1; al caer no se fija al tablero, sino que aplica su efecto en esa celda y después se comprueban las líneas.
 - **Menú de pausa** (`openPauseMenu` / `closePauseMenu`): para el bucle, muestra `#pause-menu` y bloquea el input del juego; al cerrar, bloquea el teclado `INPUT_LOCK_MS` (150 ms) y reanuda el bucle. El nivel inicial se guarda en `localStorage` (`startLevel`).
 - **Tema** (`applyTheme`): pone `data-theme` en `<html>`, guarda la elección y copia al JS las variables CSS que usa el canvas (`--grid`, `--block-highlight`), ya que el canvas no lee estilos.
+- **Skins** (`SKINS`, `applySkin`): cada skin es un objeto `{ colors, drawCell, background?, grid?, glow? }`. `drawBlock` delega en la skin activa para las piezas normales; la tuerca, el comodín y los power-ups conservan su dibujo pero toman los colores (`skinColor`) y el halo de la skin.
 
 ### Flujo del juego
 
@@ -190,6 +196,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
 | `COLORS`       | Paleta por tipo de celda (piezas, power-ups, comodín) | 14 colores |
+| `SKINS`        | Skins disponibles (ver `CLAUDE.md` para añadir una) | Retro, Neon, Pastel, Pixel art |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `POWERUP_EVERY` | Líneas necesarias para ganar un power-up | `5`                  |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |

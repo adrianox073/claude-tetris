@@ -309,7 +309,7 @@ function drawNutSlice(context, x, y, part, size, alpha) {
 
   const grad = context.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
   grad.addColorStop(0, '#eceff1');
-  grad.addColorStop(0.45, COLORS[NUT]);
+  grad.addColorStop(0.45, skinColor(NUT));
   grad.addColorStop(1, '#607d8b');
   context.fillStyle = grad;
   context.fill('evenodd');
@@ -338,7 +338,7 @@ function drawWild(context, x, y, size, alpha) {
 function drawPowerUp(context, x, y, type, size, alpha) {
   const px = x * size + 1, py = y * size + 1, s = size - 2;
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = COLORS[type];
+  context.fillStyle = skinColor(type);
   context.fillRect(px, py, s, s);
   context.strokeStyle = '#ffffff';
   context.lineWidth = 2;
@@ -349,6 +349,115 @@ function drawPowerUp(context, x, y, type, size, alpha) {
   context.fillStyle = '#ffffff';
   context.fillText(POWERUP_INFO[type].icon, px + s / 2, py + s / 2 + 1);
   context.globalAlpha = 1;
+}
+
+// --- Skins -----------------------------------------------------------------
+// Cada skin es { name, colors?, drawCell, background?, grid?, glow? }:
+//   colors     paleta propia indexada como COLORS; los huecos usan COLORS.
+//   drawCell   (context, x, y, color, size) dibuja una celda normal (1–7). El
+//              globalAlpha ya viene puesto y drawBlock hace save()/restore().
+//   background color de fondo del canvas; si falta, se ve el del tema (CSS).
+//   grid       color de la rejilla; si falta, se usa el del tema.
+//   glow       shadowBlur (× tamaño de celda) para todas las celdas.
+// La tuerca, el comodín y los power-ups se dibujan con su propia función, pero
+// toman el color de la skin (skinColor) y su glow.
+
+const SKIN_KEY = 'skin';
+
+function roundedRectPath(context, px, py, w, h, r) {
+  context.beginPath();
+  if (context.roundRect) { context.roundRect(px, py, w, h, r); return; }
+  context.moveTo(px + r, py);
+  context.arcTo(px + w, py, px + w, py + h, r);
+  context.arcTo(px + w, py + h, px, py + h, r);
+  context.arcTo(px, py + h, px, py, r);
+  context.arcTo(px, py, px + w, py, r);
+  context.closePath();
+}
+
+const SKINS = {
+  retro: {
+    name: 'Retro',
+    drawCell(context, x, y, color, size) {
+      context.fillStyle = color;
+      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+      context.fillStyle = highlightColor;
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+    },
+  },
+  neon: {
+    name: 'Neon',
+    background: '#000000',
+    grid: '#12122a',
+    glow: 0.5,
+    colors: [null, '#00f0ff', '#fff200', '#d400ff', '#39ff14', '#ff073a',
+      '#2979ff', '#ff9100', '#c0d0ff'],
+    drawCell(context, x, y, color, size) {
+      const px = x * size + 3, py = y * size + 3, s = size - 6;
+      const a = context.globalAlpha;
+      context.globalAlpha = a * 0.25;
+      context.fillStyle = color;
+      context.fillRect(px, py, s, s);
+      context.globalAlpha = a;
+      context.strokeStyle = color;
+      context.lineWidth = 2;
+      context.strokeRect(px, py, s, s);
+    },
+  },
+  pastel: {
+    name: 'Pastel',
+    colors: [null, '#a8e6f0', '#fdf1a8', '#d9b8f0', '#b8e6c1', '#f7b8c0',
+      '#b8d0f5', '#fcd5a8', '#d5dbe0', null, null, '#f9c6dc', '#c9b8ec', '#d7f0fb'],
+    drawCell(context, x, y, color, size) {
+      const px = x * size + 2, py = y * size + 2, s = size - 4;
+      roundedRectPath(context, px, py, s, s, size * 0.25);
+      context.fillStyle = color;
+      context.fill();
+      context.strokeStyle = 'rgba(255,255,255,0.7)';
+      context.lineWidth = 1.5;
+      context.stroke();
+    },
+  },
+  pixel: {
+    name: 'Pixel art',
+    colors: [null, '#00b8d8', '#f8d800', '#a000d0', '#00b800', '#e00000',
+      '#0058f8', '#f87800', '#a8a8a8'],
+    drawCell(context, x, y, color, size) {
+      const px = x * size, py = y * size;
+      const p = size / 6; // "píxel" de la textura: rejilla 6×6 por bloque
+      context.fillStyle = color;
+      context.fillRect(px, py, size, size);
+      for (let i = 0; i < 6; i++) {
+        for (let j = 0; j < 6; j++) {
+          let shade = null;
+          if (i === 0 || j === 0) shade = 'rgba(255,255,255,0.45)';      // luz arriba/izq.
+          else if (i === 5 || j === 5) shade = 'rgba(0,0,0,0.45)';       // sombra abajo/der.
+          else if (i === 1 && j === 1) shade = 'rgba(255,255,255,0.8)';  // brillo
+          else if ((i + j) % 3 === 0) shade = 'rgba(0,0,0,0.12)';        // trama
+          if (shade) {
+            context.fillStyle = shade;
+            context.fillRect(px + j * p, py + i * p, p, p);
+          }
+        }
+      }
+    },
+  },
+};
+
+let activeSkin = SKINS.retro;
+
+function skinColor(index) {
+  return (activeSkin.colors && activeSkin.colors[index]) || COLORS[index];
+}
+
+// Limpia el canvas y, si la skin lo pide, pinta su fondo (Neon fuerza el negro
+// en ambos temas; las demás dejan ver el fondo CSS del tema).
+function paintBackground(context, cnv) {
+  context.clearRect(0, 0, cnv.width, cnv.height);
+  if (activeSkin.background) {
+    context.fillStyle = activeSkin.background;
+    context.fillRect(0, 0, cnv.width, cnv.height);
+  }
 }
 
 // Texto centrado con sombra, legible en los dos temas.
@@ -365,21 +474,25 @@ function drawBanner(text, y) {
 
 function drawBlock(context, x, y, colorIndex, size, alpha, part) {
   if (!colorIndex) return;
-  if (colorIndex === NUT) { drawNutSlice(context, x, y, part ?? 0, size, alpha); return; }
-  if (colorIndex === WILD) { drawWild(context, x, y, size, alpha); return; }
-  if (isPowerUp(colorIndex)) { drawPowerUp(context, x, y, colorIndex, size, alpha); return; }
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = highlightColor;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  const skin = activeSkin;
+  // save/restore: la skin puede tocar shadowBlur, globalAlpha, clip, etc.
+  context.save();
+  if (skin.glow) { // halo (Neon) también para tuerca, comodín y power-ups
+    context.shadowColor = skinColor(colorIndex);
+    context.shadowBlur = skin.glow * size;
+  }
+  if (colorIndex === NUT) drawNutSlice(context, x, y, part ?? 0, size, alpha);
+  else if (colorIndex === WILD) drawWild(context, x, y, size, alpha);
+  else if (isPowerUp(colorIndex)) drawPowerUp(context, x, y, colorIndex, size, alpha);
+  else {
+    context.globalAlpha = alpha ?? 1;
+    skin.drawCell(context, x, y, skinColor(colorIndex), size);
+  }
+  context.restore();
 }
 
 function drawGrid() {
-  ctx.strokeStyle = gridColor;
+  ctx.strokeStyle = activeSkin.grid || gridColor;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -396,7 +509,7 @@ function drawGrid() {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  paintBackground(ctx, canvas);
   drawGrid();
 
   // board
@@ -423,7 +536,7 @@ function draw() {
 
 function drawNext() {
   const NB = 30;
-  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  paintBackground(nextCtx, nextCanvas);
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -495,11 +608,12 @@ function init() {
 
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP' || e.code === 'Escape') {
-    // Esc sobre el selector de nivel solo cierra su desplegable; Ctrl+P es imprimir
-    const fromSelect = e.code === 'Escape' && e.target === startLevelSelect;
+    // Esc sobre un selector (nivel inicial o skin) solo cierra su desplegable; Ctrl+P es imprimir
+    const fromSelect = e.code === 'Escape' && e.target.tagName === 'SELECT';
     if (!e.repeat && !fromSelect && !e.ctrlKey && !e.metaKey && !e.altKey) togglePause();
     return;
   }
+  if (e.target.closest && e.target.closest('select, input, textarea')) return; // no robar teclas a los controles
   if (paused || gameOver || inputLocked()) return;
   switch (e.code) {
     case 'ArrowLeft':
@@ -650,5 +764,34 @@ themeToggle.addEventListener('click', () => {
 let savedTheme = null;
 try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) { /* ignorar */ }
 applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+
+// --- Skins: selector y persistencia ----------------------------------------
+const skinSelect = document.getElementById('skin-select');
+
+function applySkin(id) {
+  if (!Object.prototype.hasOwnProperty.call(SKINS, id)) id = 'retro';
+  activeSkin = SKINS[id];
+  skinSelect.value = id;
+  try { localStorage.setItem(SKIN_KEY, id); } catch (e) { /* ignorar */ }
+  if (board && current && next) {
+    draw();
+    drawNext();
+  }
+}
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  skinSelect.blur(); // devuelve las flechas y Espacio al juego
+});
+
+// Si se cierra el selector sin cambiar de skin, Escape o Enter también
+// devuelven el foco al juego (el keydown global ignora las teclas del select).
+skinSelect.addEventListener('keydown', e => {
+  if (e.key === 'Escape' || e.key === 'Enter') skinSelect.blur();
+});
+
+let savedSkin = null;
+try { savedSkin = localStorage.getItem(SKIN_KEY); } catch (e) { /* ignorar */ }
+applySkin(savedSkin);
 
 init();
