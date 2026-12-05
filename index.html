@@ -60,14 +60,6 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay hidden">
-      <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
-        <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
-      </div>
-    </div>
-
     <!-- Menú de pausa: overlay propio, independiente del de game over -->
     <div id="pause-menu" class="overlay hidden" role="dialog" aria-labelledby="pause-title">
       <div class="overlay-box pause-box">
@@ -81,6 +73,30 @@
           <select id="start-level"></select>
         </label>
         <p class="pause-hint">Se aplica en la próxima partida</p>
+      </div>
+    </div>
+
+    <!-- Records: pantalla de inicio y de game over -->
+    <div id="records-overlay" class="overlay">
+      <div class="overlay-box records-box">
+        <p id="records-title" class="records-title">TETRIS</p>
+        <p id="records-summary" class="records-summary"></p>
+        <form id="records-form" class="records-form hidden" autocomplete="off">
+          <label for="records-name" id="records-form-label">¡Nuevo record!</label>
+          <input id="records-name" type="text" maxlength="12" placeholder="Tu nombre" spellcheck="false" />
+          <button type="submit" class="records-btn">Guardar</button>
+        </form>
+        <table class="records-table">
+          <thead>
+            <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Nv.</th><th>Fecha</th></tr>
+          </thead>
+          <tbody id="records-body"></tbody>
+        </table>
+        <p id="records-stats" class="records-stats"></p>
+        <div class="records-actions">
+          <button id="records-play" type="button" class="records-btn">Jugar</button>
+          <button id="records-reset" type="button" class="records-btn secondary">Resetear records</button>
+        </div>
       </div>
     </div>
   </div>
