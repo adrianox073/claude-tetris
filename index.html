@@ -39,12 +39,12 @@
 
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
-          <ul>
+          <ul id="controls-list">
             <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
+            <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -54,7 +54,26 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <button id="restart-btn" class="btn" type="button">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div id="pause-main" class="overlay-box">
+        <h2 id="pause-title" class="menu-title">PAUSA</h2>
+        <button id="resume-btn" class="btn" type="button">Reanudar</button>
+        <button id="pause-restart-btn" class="btn btn-secondary" type="button">Reiniciar</button>
+        <button id="show-controls-btn" class="btn btn-secondary" type="button">Ver controles</button>
+        <div class="level-picker">
+          <label for="start-level">Nivel inicial: <output id="start-level-value" for="start-level">1</output></label>
+          <input id="start-level" type="range" min="1" max="10" step="1" value="1" autocomplete="off" aria-describedby="start-level-hint" />
+          <small id="start-level-hint">Se aplica en la próxima partida</small>
+        </div>
+      </div>
+      <div id="pause-controls" class="overlay-box controls hidden">
+        <h2 class="menu-title">CONTROLES</h2>
+        <!-- game.js copia aquí #controls-list -->
+        <button id="hide-controls-btn" class="btn" type="button">Volver</button>
       </div>
     </div>
   </div>

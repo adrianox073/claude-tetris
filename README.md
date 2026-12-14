@@ -49,7 +49,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** con reanudar, reiniciar, ver controles y elegir el **nivel inicial** (1–10) de la próxima partida. Mientras está abierto, las teclas no mueven la pieza.
+- **Game Over** con opción de reinicio.
 - **Tema claro / oscuro** con un interruptor (🌙 / ☀️) en la esquina; la elección se recuerda entre visitas (`localStorage`).
 
 ---
@@ -93,7 +94,9 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` / `Esc` | Abrir / cerrar el menú de pausa |
+
+En el menú de pausa, `↑` / `↓` cambian de opción, `Enter` la activa y `←` / `→` ajustan el nivel inicial. Desde la lista de controles, `Esc` vuelve al menú.
 
 El tema claro / oscuro se cambia con el interruptor 🌙 / ☀️ de la esquina superior.
 
@@ -110,7 +113,7 @@ Define la estructura visual:
 - Un interruptor `#theme-toggle` para alternar entre tema claro y oscuro.
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay de **GAME OVER** (`#overlay`) y otro con el menú de **PAUSA** (`#pause-menu`).
 
 ### 2. `style.css`
 
@@ -127,7 +130,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: la partida empieza en el nivel inicial elegido y sube uno cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 - **Power-ups** (`activatePowerUp`): cada `POWERUP_EVERY` líneas la siguiente pieza es un power-up de 1 × 1; al caer no se fija al tablero, sino que aplica su efecto en esa celda y después se comprueban las líneas.
 - **Tema** (`applyTheme`): pone `data-theme` en `<html>`, guarda la elección y copia al JS las variables CSS que usa el canvas (`--grid`, `--block-highlight`), ya que el canvas no lee estilos.
@@ -192,7 +195,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `POWERUP_EVERY` | Líneas necesarias para ganar un power-up | `5`                  |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `DESTROY_SCORE` | Puntos por bloque destruido (× nivel)   | `10`                  |
-| `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `dropIntervalFor()` | Velocidad de caída en ms según el nivel | `1000` en nivel 1 |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 

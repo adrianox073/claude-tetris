@@ -32,7 +32,8 @@ Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 - **Colisión**: `collide(shape, ox, oy)` permite `y < 0` (por encima del tablero) pero no fuera de los lados ni del fondo.
 - **Ciclo de pieza**: `lockPiece()` → `merge()` → `clearLines()` (actualiza líneas/puntos/nivel/`dropInterval`) → `spawn()`. El Game Over se detecta en `spawn()` si la nueva pieza colisiona al aparecer.
 - **Bucle**: `loop` con `requestAnimationFrame` acumula `dt` en `dropAccum`; la pausa cancela el frame (`animId`) y al reanudar se llama a `loop` directamente tras resetear `lastTime`.
-- **Velocidad**: `dropInterval = max(100, 1000 − (level − 1) × 90)`, nivel = `floor(lines / 10) + 1`.
+- **Velocidad**: `dropInterval = max(100, 1000 − (level − 1) × 90)`, nivel = `baseLevel + floor(lines / 10)`. `baseLevel` se lee del selector `#start-level` solo en `init()`, así que cambiarlo en pausa no afecta a la partida en curso.
+- **Menú de pausa**: `#pause-menu` es independiente de `#overlay` (solo Game Over). Con el juego bloqueado, `keydown` guarda las teclas en `heldWhileBlocked` para ignorar su autorrepetición al volver. La lista de controles del menú se clona de `#controls-list` (panel).
 - **Tema claro/oscuro**: el botón `#theme-toggle` llama a `applyTheme()`, que pone `data-theme` en `<html>`, guarda la elección en `localStorage` (clave `theme`) y copia las variables CSS `--grid` y `--block-highlight` a `gridColor`/`highlightColor`, porque el canvas no lee CSS. Un color nuevo que dependa del tema debe definirse en ambos bloques de `style.css` (`:root` y `[data-theme="light"]`) y leerse igual en `applyTheme()`.
 
 ## Acoplamientos a tener en cuenta
