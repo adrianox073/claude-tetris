@@ -37,19 +37,9 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
-        <div class="panel-section">
-          <label class="label" for="skin-select">SKIN</label>
-          <select id="skin-select" class="skin-select">
-            <option value="retro">Retro</option>
-            <option value="neon">Neon</option>
-            <option value="pastel">Pastel</option>
-            <option value="pixel">Pixel art</option>
-          </select>
-        </div>
-
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
-          <ul>
+          <ul id="controls-list">
             <li><kbd>←</kbd><kbd>→</kbd> mover</li>
             <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
@@ -57,46 +47,63 @@
             <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
+
+        <div class="panel-section skins">
+          <span class="label" id="skin-label">SKIN</span>
+          <div id="skin-picker" class="skin-picker" role="group" aria-labelledby="skin-label">
+            <button type="button" data-skin="retro" aria-pressed="true">Retro</button>
+            <button type="button" data-skin="neon" aria-pressed="false">Neon</button>
+            <button type="button" data-skin="pastel" aria-pressed="false">Pastel</button>
+            <button type="button" data-skin="pixel" aria-pressed="false">Pixel art</button>
+          </div>
+        </div>
       </aside>
     </div>
 
-    <!-- Menú de pausa: overlay propio, independiente del de game over -->
-    <div id="pause-menu" class="overlay hidden" role="dialog" aria-labelledby="pause-title">
-      <div class="overlay-box pause-box">
-        <p id="pause-title" class="pause-title">PAUSA</p>
-        <button id="pause-resume" class="menu-btn" type="button">Reanudar</button>
-        <button id="pause-restart" class="menu-btn" type="button">Reiniciar</button>
-        <button id="pause-controls-btn" class="menu-btn menu-btn-secondary" type="button" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
-        <div id="pause-controls" class="pause-controls controls hidden"></div>
-        <label class="pause-level" for="start-level">
-          <span class="label">NIVEL INICIAL</span>
-          <select id="start-level"></select>
-        </label>
-        <p class="pause-hint">Se aplica en la próxima partida</p>
+    <div id="overlay" class="overlay hidden">
+      <div class="overlay-box">
+        <p id="overlay-title">GAME OVER</p>
+        <p id="overlay-score"></p>
+
+        <form id="record-form" class="record-form hidden" autocomplete="off">
+          <label for="player-name" id="record-message"></label>
+          <div class="record-form-row">
+            <input id="player-name" type="text" maxlength="12" placeholder="Tu nombre" />
+            <button type="submit">Guardar</button>
+          </div>
+        </form>
+
+        <section id="records" class="records hidden" aria-labelledby="records-title">
+          <h2 id="records-title" class="label">RÉCORDS</h2>
+          <ol id="records-list" class="records-list"></ol>
+          <p id="records-empty" class="records-empty">Aún no hay récords</p>
+          <dl class="records-stats">
+            <div><dt>Mejor combo</dt><dd id="best-combo">0</dd></div>
+            <div><dt>Líneas máximas</dt><dd id="max-lines">0</dd></div>
+          </dl>
+          <button id="reset-records-btn" class="reset-records-btn" type="button">Borrar récords</button>
+        </section>
+
+        <button id="restart-btn" class="btn" type="button">Reiniciar</button>
       </div>
     </div>
 
-    <!-- Records: pantalla de inicio y de game over -->
-    <div id="records-overlay" class="overlay">
-      <div class="overlay-box records-box">
-        <p id="records-title" class="records-title">TETRIS</p>
-        <p id="records-summary" class="records-summary"></p>
-        <form id="records-form" class="records-form hidden" autocomplete="off">
-          <label for="records-name" id="records-form-label">¡Nuevo record!</label>
-          <input id="records-name" type="text" maxlength="12" placeholder="Tu nombre" spellcheck="false" />
-          <button type="submit" class="records-btn">Guardar</button>
-        </form>
-        <table class="records-table">
-          <thead>
-            <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Nv.</th><th>Fecha</th></tr>
-          </thead>
-          <tbody id="records-body"></tbody>
-        </table>
-        <p id="records-stats" class="records-stats"></p>
-        <div class="records-actions">
-          <button id="records-play" type="button" class="records-btn">Jugar</button>
-          <button id="records-reset" type="button" class="records-btn secondary">Resetear records</button>
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div id="pause-main" class="overlay-box">
+        <h2 id="pause-title" class="menu-title">PAUSA</h2>
+        <button id="resume-btn" class="btn" type="button">Reanudar</button>
+        <button id="pause-restart-btn" class="btn btn-secondary" type="button">Reiniciar</button>
+        <button id="show-controls-btn" class="btn btn-secondary" type="button">Ver controles</button>
+        <div class="level-picker">
+          <label for="start-level">Nivel inicial: <output id="start-level-value" for="start-level">1</output></label>
+          <input id="start-level" type="range" min="1" max="10" step="1" value="1" autocomplete="off" aria-describedby="start-level-hint" />
+          <small id="start-level-hint">Se aplica en la próxima partida</small>
         </div>
+      </div>
+      <div id="pause-controls" class="overlay-box controls hidden">
+        <h2 class="menu-title">CONTROLES</h2>
+        <!-- game.js copia aquí #controls-list -->
+        <button id="hide-controls-btn" class="btn" type="button">Volver</button>
       </div>
     </div>
   </div>
@@ -105,3 +112,4 @@
   <script src="game.js"></script>
 </body>
 </html>
+//
