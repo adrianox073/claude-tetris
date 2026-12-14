@@ -426,6 +426,136 @@ kbd {
   color: var(--text);
 }
 
+/* ---- Récords ---- */
+/* sube el contenido para que, con la tabla llena, no pise el selector de skin */
+#overlay {
+  padding-bottom: 48px;
+}
+
+.record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.record-form label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.record-form-row {
+  display: flex;
+  gap: 6px;
+}
+
+.record-form input {
+  width: 150px;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  user-select: text;
+}
+
+.record-form button {
+  background: var(--accent);
+  color: var(--btn-text);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.record-form button:hover {
+  background: var(--accent-hover);
+}
+
+.records {
+  width: 270px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  background: var(--board-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+}
+
+.records-list {
+  width: 100%;
+  list-style: none;
+  font-size: 14px;
+}
+
+.records-list li {
+  display: flex;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+
+.records-list li.current {
+  background: var(--accent);
+  color: var(--btn-text);
+  font-weight: 700;
+}
+
+.record-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.record-score {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+}
+
+.records-empty {
+  font-size: 13px;
+  color: var(--controls-text);
+}
+
+.records-stats {
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.records-stats dt {
+  font-size: 11px;
+  color: var(--controls-text);
+}
+
+.records-stats dd {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.reset-records-btn {
+  background: none;
+  border: none;
+  color: var(--danger);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ---- Toggle de tema ---- */
 .theme-toggle {
   position: fixed;
