@@ -52,6 +52,11 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** con reanudar, reiniciar, ver controles y elegir el **nivel inicial** (1–10) de la próxima partida. Mientras está abierto, las teclas no mueven la pieza.
 - **Game Over** con opción de reinicio.
 - **Tema claro / oscuro** con un interruptor (🌙 / ☀️) en la esquina; la elección se recuerda entre visitas (`localStorage`).
+- **Skins**: cuatro apariencias completas que se cambian al instante desde el panel lateral, incluso en pausa, y se recuerdan entre visitas:
+  - **Retro**: bloques cuadrados de colores planos (por defecto).
+  - **Neon**: fondo negro y bloques con halo luminoso. Siempre es oscuro, así que desactiva el interruptor de tema.
+  - **Pastel**: colores suaves y bloques con esquinas redondeadas.
+  - **Pixel art**: bloques con una textura de píxeles.
 
 ---
 
@@ -98,7 +103,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 En el menú de pausa, `↑` / `↓` cambian de opción, `Enter` la activa y `←` / `→` ajustan el nivel inicial. Desde la lista de controles, `Esc` vuelve al menú.
 
-El tema claro / oscuro se cambia con el interruptor 🌙 / ☀️ de la esquina superior.
+El tema claro / oscuro se cambia con el interruptor 🌙 / ☀️ de la esquina superior, y el skin con los botones **SKIN** del panel lateral.
 
 ---
 
@@ -112,12 +117,12 @@ Define la estructura visual:
 
 - Un interruptor `#theme-toggle` para alternar entre tema claro y oscuro.
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, la lista de controles y el selector de skin (`#skin-picker`).
 - Un overlay de **GAME OVER** (`#overlay`) y otro con el menú de **PAUSA** (`#pause-menu`).
 
 ### 2. `style.css`
 
-Aporta el aspecto visual con estética _retro arcade_: tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Los colores se definen como variables CSS en `:root` (tema oscuro, por defecto) y se sobrescriben en `[data-theme="light"]` (tema claro).
+Aporta el aspecto visual con estética _retro arcade_: tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Los colores se definen como variables CSS en `:root` (tema oscuro, por defecto) y se sobrescriben en `[data-theme="light"]` (tema claro) y en `[data-skin="…"]` (skins).
 
 ### 3. `game.js`
 
@@ -131,9 +136,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: la partida empieza en el nivel inicial elegido y sube uno cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja semitransparente (`ghostAlpha` de cada skin).
 - **Power-ups** (`activatePowerUp`): cada `POWERUP_EVERY` líneas la siguiente pieza es un power-up de 1 × 1; al caer no se fija al tablero, sino que aplica su efecto en esa celda y después se comprueban las líneas.
 - **Tema** (`applyTheme`): pone `data-theme` en `<html>`, guarda la elección y copia al JS las variables CSS que usa el canvas (`--grid`, `--block-highlight`), ya que el canvas no lee estilos.
+- **Skins** (`SKINS`, `applySkin`): cada skin define su paleta y su función `drawTile`; `applySkin` cambia el skin activo, pone `data-skin` en `<html>`, guarda la elección y redibuja sin recargar.
 
 ### Flujo del juego
 
@@ -174,8 +180,8 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ```
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (temas oscuro y claro)
-├── game.js         # Toda la lógica del Tetris (~550 líneas)
+├── style.css       # Estilos del juego (temas oscuro y claro, skins)
+├── game.js         # Toda la lógica del Tetris (~700 líneas)
 └── README.md
 ```
 
@@ -190,7 +196,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta por tipo de celda (piezas, power-ups, comodín) | 14 colores |
+| `SKINS`        | Paleta (`colors`) y dibujo (`drawTile`) de cada skin | 4 skins |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `POWERUP_EVERY` | Líneas necesarias para ganar un power-up | `5`                  |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
