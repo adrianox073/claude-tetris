@@ -167,8 +167,8 @@ kbd {
   border-radius: 4px;
 }
 
-.overlay.hidden {
-  display: none;
+.hidden {
+  display: none !important;
 }
 
 .overlay-box {
@@ -192,8 +192,15 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
-  margin-top: 8px;
+.menu-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+}
+
+.btn {
+  min-width: 180px;
   background: var(--accent);
   color: var(--btn-text);
   border: none;
@@ -206,8 +213,62 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+.btn:hover {
   background: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: var(--kbd-bg);
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  background: var(--kbd-border);
+}
+
+.btn:focus-visible,
+.level-picker input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#restart-btn {
+  margin-top: 8px;
+}
+
+/* ---- Menú de pausa ---- */
+.level-picker {
+  width: 180px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.level-picker output {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.level-picker input {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.level-picker small {
+  font-size: 11px;
+  color: var(--controls-text);
+}
+
+#pause-controls ul {
+  margin: 4px 0 8px;
+}
+
+#pause-controls li {
+  font-size: 14px;
+  color: var(--text);
 }
 
 /* ---- Toggle de tema ---- */
