@@ -4,24 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - pale blue
-  '#ffb74d', // L - orange
-  '#b0bec5', // N - tuerca (gris metálico)
-  '#424242', // 9  power-up Bomba
-  '#fff176', // 10 power-up Rayo
-  '#f48fb1', // 11 power-up Tinte
-  '#7e57c2', // 12 power-up Gravedad
-  '#b3e5fc', // 13 power-up Congelar
-  '#ffffff', // 14 comodín (se dibuja con degradado arcoíris)
-];
-
 const NUT = 8;
 
 // Power-ups: piezas especiales de 1×1 que no se fijan al tablero, sino que
@@ -39,6 +21,140 @@ const POWERUP_INFO = {
 const POWERUP_EVERY = 5;      // líneas necesarias para ganar un power-up
 const FREEZE_MS = 5000;       // duración de Congelar
 const DESTROY_SCORE = 10;     // puntos por bloque destruido (× nivel)
+
+// --- Skins -----------------------------------------------------------------
+// Cada skin aporta su paleta (`colors`, indexada por valor de celda), los datos
+// de la tuerca (`nut`) y `drawTile`, que pinta una casilla de lado `s` con la
+// esquina en (px, py). `fill` puede ser un color o un degradado (comodín) y
+// `type` es el valor de la celda. drawBlock() ya fija el alfa y hace
+// save()/restore(), así que drawTile puede tocar el contexto con libertad.
+
+// Textura de Pixel art: 7×7 píxeles de 4 px (L = luz, D = sombra).
+const PIXEL = 4;
+const PIXEL_TEXTURE = [
+  'LLLLLL.',
+  'L.....D',
+  'L.L.D.D',
+  'L..D..D',
+  'L.D.L.D',
+  'L.....D',
+  '.DDDDDD',
+];
+
+function texturePath(mark) {
+  const path = new Path2D();
+  PIXEL_TEXTURE.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === mark) path.rect(c * PIXEL, r * PIXEL, PIXEL, PIXEL);
+  }));
+  return path;
+}
+
+const PIXEL_LIGHT = texturePath('L');
+const PIXEL_DARK = texturePath('D');
+
+function drawPixelTexture(context, px, py) {
+  context.translate(px, py);
+  context.fillStyle = 'rgba(255,255,255,0.4)';
+  context.fill(PIXEL_LIGHT);
+  context.fillStyle = 'rgba(0,0,0,0.3)';
+  context.fill(PIXEL_DARK);
+  context.translate(-px, -py);
+}
+
+const SKINS = {
+  retro: {
+    colors: [
+      null,
+      '#4dd0e1', // 1  I - cyan
+      '#ffd54f', // 2  O - yellow
+      '#ba68c8', // 3  T - purple
+      '#81c784', // 4  S - green
+      '#e57373', // 5  Z - red
+      '#90caf9', // 6  J - pale blue
+      '#ffb74d', // 7  L - orange
+      '#b0bec5', // 8  N - tuerca (gris metálico)
+      '#424242', // 9  power-up Bomba
+      '#fff176', // 10 power-up Rayo
+      '#f48fb1', // 11 power-up Tinte
+      '#7e57c2', // 12 power-up Gravedad
+      '#b3e5fc', // 13 power-up Congelar
+      '#ffffff', // 14 comodín (se dibuja con degradado arcoíris)
+    ],
+    rainbow: ['#e57373', '#ffb74d', '#fff176', '#81c784', '#4dd0e1', '#ba68c8'],
+    ghostAlpha: 0.2,
+    nut: { light: '#eceff1', dark: '#607d8b', stroke: '#37474f', radius: 0 },
+    drawTile(context, px, py, s, fill, type) {
+      context.fillStyle = fill;
+      context.fillRect(px, py, s, s);
+      if (type < BOMB) { // brillo superior, solo en las piezas normales
+        context.fillStyle = highlightColor;
+        context.fillRect(px, py, s, 4);
+      } else if (isPowerUp(type)) {
+        context.strokeStyle = '#ffffff';
+        context.lineWidth = 2;
+        context.strokeRect(px + 1, py + 1, s - 2, s - 2);
+      }
+    },
+  },
+
+  neon: {
+    colors: [
+      null, '#00f0ff', '#fff200', '#d400ff', '#39ff14', '#ff1744', '#2979ff', '#ff9100',
+      '#e0f7ff', '#ff5252', '#ffea00', '#ff4fd8', '#9d4dff', '#80e5ff', '#ffffff',
+    ],
+    rainbow: ['#ff1744', '#ff9100', '#fff200', '#39ff14', '#00f0ff', '#d400ff'],
+    ghostAlpha: 0.35,
+    nut: { light: '#16242a', dark: '#16242a', stroke: '#e0f7ff', radius: 0, glow: 12 },
+    drawTile(context, px, py, s, fill, type) {
+      // interior tenue y borde luminoso con halo
+      const alpha = context.globalAlpha;
+      context.globalAlpha = alpha * 0.25;
+      context.fillStyle = fill;
+      context.fillRect(px, py, s, s);
+      context.globalAlpha = alpha;
+      context.shadowColor = skin.colors[type];
+      context.shadowBlur = 12;
+      context.strokeStyle = fill;
+      context.lineWidth = 2;
+      context.strokeRect(px + 2, py + 2, s - 4, s - 4);
+    },
+  },
+
+  pastel: {
+    colors: [
+      null, '#a8dfe8', '#fbe7a1', '#d5bdea', '#b9e3c0', '#f6b8b8', '#b8cdf5', '#fbd0a8',
+      '#cfd4e2', '#a9a4b8', '#f7e58f', '#f7bfd8', '#bfb0ea', '#c5e8f7', '#ffffff',
+    ],
+    rainbow: ['#f6b8b8', '#fbd0a8', '#fbe7a1', '#b9e3c0', '#a8dfe8', '#d5bdea'],
+    ghostAlpha: 0.35,
+    nut: { light: '#eef0f7', dark: '#b4bbd0', stroke: '#a3abc4', radius: 10 },
+    drawTile(context, px, py, s, fill) {
+      context.fillStyle = fill;
+      context.beginPath();
+      context.roundRect(px, py, s, s, 8);
+      context.fill();
+      context.fillStyle = 'rgba(255,255,255,0.45)';
+      context.beginPath();
+      context.roundRect(px + 5, py + 4, s - 10, 5, 2.5);
+      context.fill();
+    },
+  },
+
+  pixel: {
+    colors: [
+      null, '#29adff', '#ffcc22', '#a04fb0', '#00b543', '#e8274f', '#4f6bd8', '#f58a1f',
+      '#9aa0a8', '#3a3f55', '#f2d50f', '#ff77a8', '#7550a8', '#7fd4f5', '#ffffff',
+    ],
+    rainbow: ['#e8274f', '#f58a1f', '#ffcc22', '#00b543', '#29adff', '#a04fb0'],
+    ghostAlpha: 0.3,
+    nut: { light: '#9aa0a8', dark: '#9aa0a8', stroke: '#4a4f5c', radius: 0, texture: true },
+    drawTile(context, px, py, s, fill) {
+      context.fillStyle = fill;
+      context.fillRect(px, py, s, s);
+      drawPixelTexture(context, px, py);
+    },
+  },
+};
 
 const PIECES = [
   null,
@@ -66,7 +182,10 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
+const skinButtons = document.querySelectorAll('#skin-picker button');
 const THEME_KEY = 'theme';
+const SKIN_KEY = 'skin';
+let skin = SKINS.retro;
 let gridColor = '#22222e';
 let highlightColor = 'rgba(255,255,255,0.12)';
 
@@ -201,7 +320,7 @@ function activatePowerUp(type, px, py) {
       }
       break;
     case TINT: { // el color más abundante del tablero se vuelve comodín
-      const counts = new Array(COLORS.length).fill(0);
+      const counts = new Array(WILD + 1).fill(0);
       for (const row of board) for (const v of row) if (v && v !== WILD) counts[v]++;
       let best = 0;
       for (let i = 1; i < counts.length; i++) if (counts[i] > counts[best]) best = i;
@@ -292,63 +411,59 @@ function updateHUD() {
 // Dibuja solo la porción de la tuerca (marco cuadrado 3×3 con hueco cuadrado en
 // el centro) que cae en la celda (x, y). `part` (0–8) indica qué celda del 3×3
 // es, para situar la tuerca completa.
-function drawNutSlice(context, x, y, part, size, alpha) {
-  const cx = (x - (part % 3)) * size + 1.5 * size;
-  const cy = (y - Math.floor(part / 3)) * size + 1.5 * size;
+function drawNutSlice(context, x, y, part, size) {
+  const { light, dark, stroke, radius, glow = 0, texture } = skin.nut;
+  const col = part % 3, row = Math.floor(part / 3);
+  const cx = (x - col) * size + 1.5 * size;
+  const cy = (y - row) * size + 1.5 * size;
   const R = 1.5 * size - 1;    // mitad del lado exterior (3 celdas)
   const hole = 0.5 * size + 1; // mitad del lado del hueco (celda central)
-  context.save();
-  context.globalAlpha = alpha ?? 1;
+
+  // El recorte es la propia celda, ampliada en los lados exteriores de la
+  // tuerca para que quepa el halo (si el skin lo tiene).
+  const left = col === 0 ? glow : 0, right = col === 2 ? glow : 0;
+  const top = row === 0 ? glow : 0, bottom = row === 2 ? glow : 0;
   context.beginPath();
-  context.rect(x * size, y * size, size, size);
+  context.rect(x * size - left, y * size - top, size + left + right, size + top + bottom);
   context.clip();
 
   context.beginPath();
-  context.rect(cx - R, cy - R, 2 * R, 2 * R);
-  context.rect(cx - hole, cy - hole, 2 * hole, 2 * hole);
+  if (radius) {
+    context.roundRect(cx - R, cy - R, 2 * R, 2 * R, radius);
+    context.roundRect(cx - hole, cy - hole, 2 * hole, 2 * hole, radius / 2);
+  } else {
+    context.rect(cx - R, cy - R, 2 * R, 2 * R);
+    context.rect(cx - hole, cy - hole, 2 * hole, 2 * hole);
+  }
 
   const grad = context.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-  grad.addColorStop(0, '#eceff1');
-  grad.addColorStop(0.45, COLORS[NUT]);
-  grad.addColorStop(1, '#607d8b');
+  grad.addColorStop(0, light);
+  grad.addColorStop(0.45, glow ? light : skin.colors[NUT]);
+  grad.addColorStop(1, dark);
   context.fillStyle = grad;
   context.fill('evenodd');
-  context.strokeStyle = '#37474f';
+  context.shadowColor = stroke;
+  context.shadowBlur = glow;
+  context.strokeStyle = stroke;
   context.lineWidth = 2;
   context.stroke();
-  context.restore();
+  if (texture) drawPixelTexture(context, x * size + 1, y * size + 1);
 }
 
-function drawWild(context, x, y, size, alpha) {
-  const px = x * size + 1, py = y * size + 1, s = size - 2;
+function rainbowGradient(context, px, py, s) {
   const grad = context.createLinearGradient(px, py, px + s, py + s);
-  ['#e57373', '#ffb74d', '#fff176', '#81c784', '#4dd0e1', '#ba68c8'].forEach((col, i, arr) =>
-    grad.addColorStop(i / (arr.length - 1), col));
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = grad;
-  context.fillRect(px, py, s, s);
-  context.fillStyle = '#ffffff';
-  context.font = `bold ${Math.round(size * 0.55)}px sans-serif`;
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText('★', px + s / 2, py + s / 2 + 1);
-  context.globalAlpha = 1;
+  skin.rainbow.forEach((col, i, arr) => grad.addColorStop(i / (arr.length - 1), col));
+  return grad;
 }
 
-function drawPowerUp(context, x, y, type, size, alpha) {
-  const px = x * size + 1, py = y * size + 1, s = size - 2;
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = COLORS[type];
-  context.fillRect(px, py, s, s);
-  context.strokeStyle = '#ffffff';
-  context.lineWidth = 2;
-  context.strokeRect(px + 1, py + 1, s - 2, s - 2);
-  context.font = `${Math.round(size * 0.6)}px sans-serif`;
+// Icono centrado en la casilla: ★ del comodín o emoji del power-up.
+function drawIcon(context, text, font, px, py, s) {
+  context.shadowBlur = 0;
+  context.font = font;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillStyle = '#ffffff';
-  context.fillText(POWERUP_INFO[type].icon, px + s / 2, py + s / 2 + 1);
-  context.globalAlpha = 1;
+  context.fillText(text, px + s / 2, py + s / 2 + 1);
 }
 
 // Texto centrado con sombra, legible en los dos temas.
@@ -363,19 +478,23 @@ function drawBanner(text, y) {
   ctx.fillText(text, canvas.width / 2, y);
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha, part) {
-  if (!colorIndex) return;
-  if (colorIndex === NUT) { drawNutSlice(context, x, y, part ?? 0, size, alpha); return; }
-  if (colorIndex === WILD) { drawWild(context, x, y, size, alpha); return; }
-  if (isPowerUp(colorIndex)) { drawPowerUp(context, x, y, colorIndex, size, alpha); return; }
-  const color = COLORS[colorIndex];
+function drawBlock(context, x, y, type, size, alpha, part) {
+  if (!type) return;
+  const px = x * size + 1, py = y * size + 1, s = size - 2;
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = highlightColor;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  if (type === NUT) {
+    drawNutSlice(context, x, y, part ?? 0, size);
+  } else {
+    const fill = type === WILD ? rainbowGradient(context, px, py, s) : skin.colors[type];
+    skin.drawTile(context, px, py, s, fill, type);
+    if (type === WILD) {
+      drawIcon(context, '★', `bold ${Math.round(size * 0.55)}px sans-serif`, px, py, s);
+    } else if (isPowerUp(type)) {
+      drawIcon(context, POWERUP_INFO[type].icon, `${Math.round(size * 0.6)}px sans-serif`, px, py, s);
+    }
+  }
+  context.restore();
 }
 
 function drawGrid() {
@@ -409,7 +528,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2, r * 3 + c);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, skin.ghostAlpha, r * 3 + c);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -530,6 +649,21 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   themeToggle.setAttribute('aria-checked', String(theme === 'light'));
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* ignorar */ }
+  refreshCanvas();
+}
+
+function applySkin(name) {
+  skin = SKINS[name];
+  document.documentElement.dataset.skin = name;
+  skinButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.skin === name)));
+  themeToggle.disabled = name === 'neon'; // Neon siempre va sobre fondo negro
+  try { localStorage.setItem(SKIN_KEY, name); } catch (e) { /* ignorar */ }
+  refreshCanvas();
+}
+
+// El canvas no lee CSS: copia los colores que dependen de tema/skin y redibuja
+// (también con el juego en pausa).
+function refreshCanvas() {
   const styles = getComputedStyle(document.documentElement);
   gridColor = styles.getPropertyValue('--grid').trim();
   highlightColor = styles.getPropertyValue('--block-highlight').trim();
@@ -539,10 +673,19 @@ function applyTheme(theme) {
   }
 }
 
+skinButtons.forEach(btn => btn.addEventListener('click', () => {
+  applySkin(btn.dataset.skin);
+  btn.blur(); // evita que Space/Enter vuelva a activar el botón
+}));
+
 themeToggle.addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   themeToggle.blur(); // evita que Space/Enter vuelva a activar el botón
 });
+
+let savedSkin = null;
+try { savedSkin = localStorage.getItem(SKIN_KEY); } catch (e) { /* ignorar */ }
+applySkin(Object.hasOwn(SKINS, savedSkin) ? savedSkin : 'retro');
 
 let savedTheme = null;
 try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) { /* ignorar */ }
