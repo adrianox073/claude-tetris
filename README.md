@@ -50,6 +50,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Récords locales**: top 5 de puntuaciones con nombre, mejor combo y líneas máximas, visibles en la pantalla de inicio y en el Game Over, y guardados en `localStorage`. Si tu puntuación entra en el top, se resalta y puedes escribir tu nombre. El botón **Borrar récords** los pone a cero. Un combo es una racha de piezas seguidas que borran líneas; un power-up que no borra ninguna no la corta.
 - **Tema claro / oscuro** con un interruptor (🌙 / ☀️) en la esquina; la elección se recuerda entre visitas (`localStorage`).
 
 ---
@@ -110,7 +111,7 @@ Define la estructura visual:
 - Un interruptor `#theme-toggle` para alternar entre tema claro y oscuro.
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la pantalla de inicio y los estados **PAUSA** y **GAME OVER**, con el formulario de nombre y la tabla de récords.
 
 ### 2. `style.css`
 
@@ -130,11 +131,14 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 - **Power-ups** (`activatePowerUp`): cada `POWERUP_EVERY` líneas la siguiente pieza es un power-up de 1 × 1; al caer no se fija al tablero, sino que aplica su efecto en esa celda y después se comprueban las líneas.
+- **Récords** (`loadRecords`, `registerGame`, `renderRecords`): `endGame()` registra la partida en `localStorage` (clave `records`) y muestra la tabla.
 - **Tema** (`applyTheme`): pone `data-theme` en `<html>`, guarda la elección y copia al JS las variables CSS que usa el canvas (`--grid`, `--block-highlight`), ya que el canvas no lee estilos.
 
 ### Flujo del juego
 
 ```
+showStartScreen()                   → récords y botón Jugar
+        ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -150,7 +154,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()`, que registra los récords, y se muestra el overlay de **Game Over**.
 
 ---
 
@@ -172,7 +176,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (temas oscuro y claro)
-├── game.js         # Toda la lógica del Tetris (~550 líneas)
+├── game.js         # Toda la lógica del Tetris (~690 líneas)
 └── README.md
 ```
 
@@ -192,6 +196,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `POWERUP_EVERY` | Líneas necesarias para ganar un power-up | `5`                  |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `DESTROY_SCORE` | Puntos por bloque destruido (× nivel)   | `10`                  |
+| `MAX_RECORDS`  | Puntuaciones guardadas en la tabla de récords | `5`              |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
